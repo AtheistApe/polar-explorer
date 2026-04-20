@@ -817,45 +817,64 @@ export default function PolarVisualizer() {
               {/* Current angle ray and radius arc */}
               {isFinite(currentPolar.x) && isFinite(currentPolar.y) && (
                 <>
-                  {/* Angle arc from positive x-axis to current angle */}
+                  {/* Angle arc from positive x-axis to terminal side, with fill tint */}
                   {(() => {
                     const th = currentPolar.th;
-                    const rArc = 22;
-                    // Normalize theta for arc sweep
+                    const rArc = 32;
                     const sweep = th >= 0 ? 0 : 1; // SVG y-axis flipped
                     const endX = cx + rArc * Math.cos(th);
                     const endY = cy - rArc * Math.sin(th);
                     const largeArc = Math.abs(th) > Math.PI ? 1 : 0;
                     return (
-                      <path
-                        d={`M ${cx + rArc} ${cy} A ${rArc} ${rArc} 0 ${largeArc} ${sweep} ${endX} ${endY}`}
-                        fill="none"
-                        stroke="#f59e0b"
-                        strokeWidth="2"
-                      />
+                      <g>
+                        {/* Filled wedge to emphasize the swept angle region */}
+                        <path
+                          d={`M ${cx} ${cy} L ${cx + rArc} ${cy} A ${rArc} ${rArc} 0 ${largeArc} ${sweep} ${endX} ${endY} Z`}
+                          fill="#f59e0b"
+                          fillOpacity="0.18"
+                        />
+                        {/* Arc stroke */}
+                        <path
+                          d={`M ${cx + rArc} ${cy} A ${rArc} ${rArc} 0 ${largeArc} ${sweep} ${endX} ${endY}`}
+                          fill="none"
+                          stroke="#d97706"
+                          strokeWidth="3"
+                        />
+                      </g>
                     );
                   })()}
 
-                  {/* Radius line from origin to point (shows r) */}
+                  {/* Extension of terminal side (opposite ray): green dashed — only meaningful when r < 0 */}
                   <line
                     x1={cx}
                     y1={cy}
-                    x2={pxOf(currentPolar.x)}
-                    y2={pyOf(currentPolar.y)}
-                    stroke="#dc2626"
-                    strokeWidth="2"
+                    x2={cx + polarExtent * pScale * Math.cos(currentPolar.th + Math.PI)}
+                    y2={cy - polarExtent * pScale * Math.sin(currentPolar.th + Math.PI)}
+                    stroke="#059669"
+                    strokeWidth="2.5"
+                    strokeDasharray="8 5"
                   />
 
-                  {/* Extended ray at current angle (dashed) for negative r clarity */}
+                  {/* Terminal side of angle θ: solid, emphasized — always the star of the show */}
                   <line
                     x1={cx}
                     y1={cy}
                     x2={cx + polarExtent * pScale * Math.cos(currentPolar.th)}
                     y2={cy - polarExtent * pScale * Math.sin(currentPolar.th)}
-                    stroke="#f59e0b"
-                    strokeWidth="1"
-                    strokeDasharray="4 4"
-                    opacity="0.6"
+                    stroke="#d97706"
+                    strokeWidth="3.5"
+                  />
+
+                  {/* Radius segment from origin to the actual point.
+                      Color matches which ray it lies on: amber (terminal side) if r>0,
+                      green (extension) if r<0. Drawn on top of the ray to emphasize it. */}
+                  <line
+                    x1={cx}
+                    y1={cy}
+                    x2={pxOf(currentPolar.x)}
+                    y2={pyOf(currentPolar.y)}
+                    stroke={currentPolar.r >= 0 ? "#b45309" : "#047857"}
+                    strokeWidth="4.5"
                   />
 
                   {/* Origin dot */}
@@ -887,12 +906,12 @@ export default function PolarVisualizer() {
 
                   {/* theta label near arc */}
                   <text
-                    x={cx + 28 * Math.cos(currentPolar.th / 2)}
-                    y={cy - 28 * Math.sin(currentPolar.th / 2) + 4}
-                    fontSize="12"
+                    x={cx + 42 * Math.cos(currentPolar.th / 2)}
+                    y={cy - 42 * Math.sin(currentPolar.th / 2) + 4}
+                    fontSize="13"
                     fill="#b45309"
                     fontFamily="ui-monospace, monospace"
-                    fontWeight="600"
+                    fontWeight="700"
                   >
                     θ
                   </text>
@@ -905,9 +924,9 @@ export default function PolarVisualizer() {
         <div className="mt-3 text-xs text-slate-500 bg-white rounded border border-slate-200 p-2">
           <strong className="text-slate-700">Teaching tip:</strong> Press <em>Play</em>
           {" "}and watch how the moving red point on the rectangular plot (where the height is <em>r</em>)
-          corresponds to the orange ray sweeping around the polar plot at angle θ, with the point landing
-          at distance <em>r</em> along that ray. When r dips below zero on the rectangular plot, the polar
-          point flips to the opposite side of the origin.
+          corresponds to the orange terminal side sweeping around the polar plot at angle θ. When
+          r &gt; 0 the point lies on the <em>solid</em> ray at distance r; when r &lt; 0 it jumps
+          to the <em>dashed</em> extension at distance |r| on the opposite side of the origin.
         </div>
       </div>
     </div>
